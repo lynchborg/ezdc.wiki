@@ -276,7 +276,7 @@ func (h Harness) startDcServices(ctx context.Context) error <span class="cov8" t
                 cmd, errBuf := h.withLogs(h.cc.Pull(ctx, toPull...))
                 infoLog("pulling")
                 if err := cmd.Run(); err != nil </span><span class="cov0" title="0">{
-                        _, _ = fmt.Fprintf(os.Stderr, errBuf.String())
+                        _, _ = fmt.Fprintln(os.Stderr, errBuf.String())
                         return fmt.Errorf("error pulling: %w", err)
                 }</span>
         }
@@ -285,7 +285,7 @@ func (h Harness) startDcServices(ctx context.Context) error <span class="cov8" t
 
         infoLog("building")
         if err := cmd.Run(); err != nil </span><span class="cov0" title="0">{
-                _, _ = fmt.Fprintf(os.Stderr, errBuf.String())
+                _, _ = fmt.Fprintln(os.Stderr, errBuf.String())
                 return fmt.Errorf("error building: %w", err)
         }</span>
 
@@ -293,7 +293,7 @@ func (h Harness) startDcServices(ctx context.Context) error <span class="cov8" t
 
         infoLog("starting")
         if err := cmd.Start(); err != nil </span><span class="cov0" title="0">{
-                _, _ = fmt.Fprintf(os.Stderr, errBuf.String())
+                _, _ = fmt.Fprintln(os.Stderr, errBuf.String())
                 return err
         }</span>
 
@@ -333,7 +333,7 @@ func (h Harness) cleanup(timeout time.Duration) <span class="cov8" title="1">{
         <span class="cov8" title="1">cmd, errBuf := h.withLogs(h.cc.Down(ctx))
 
         if err := cmd.Run(); err != nil </span><span class="cov0" title="0">{
-                _, _ = fmt.Fprintf(os.Stderr, errBuf.String())
+                _, _ = fmt.Fprintln(os.Stderr, errBuf.String())
                 errorLog(fmt.Sprintf("failed to run 'down': %s", err))
         }</span>
 }
