@@ -55,9 +55,9 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/lynchborg/ezdc/cc.go (85.7%)</option>
+				<option value="file0">github.com/lynchborg/ezdc/cc.go (92.3%)</option>
 				
-				<option value="file1">github.com/lynchborg/ezdc/harness.go (82.3%)</option>
+				<option value="file1">github.com/lynchborg/ezdc/harness.go (86.1%)</option>
 				
 				<option value="file2">github.com/lynchborg/ezdc/slice.go (91.7%)</option>
 				
@@ -86,7 +86,6 @@ import (
 type ComposeFace interface {
         Up(ctx context.Context) *exec.Cmd
         Down(ctx context.Context) *exec.Cmd
-        Stop(ctx context.Context) *exec.Cmd
         Pull(ctx context.Context, svc ...string) *exec.Cmd
         Build(ctx context.Context) *exec.Cmd
 }
@@ -121,10 +120,6 @@ func (c DefaultComposeCmd) Pull(ctx context.Context, svcs ...string) *exec.Cmd <
 }
 func (c DefaultComposeCmd) Build(ctx context.Context) *exec.Cmd <span class="cov8" title="1">{
         return c.cmd(ctx, "build")
-}</span>
-
-func (c DefaultComposeCmd) Stop(ctx context.Context) *exec.Cmd <span class="cov0" title="0">{
-        return c.cmd(ctx, "stop", "--timeout", "0")
 }</span>
 
 func (c DefaultComposeCmd) Up(ctx context.Context) *exec.Cmd <span class="cov8" title="1">{
@@ -228,7 +223,7 @@ func (h *Harness) Run(ctx context.Context, f func() int) (code int, err error) <
         }</span>()
         <span class="cov8" title="1">signal.Notify(h.termSig, os.Interrupt)
 
-        if err := h.startDcServices(ctx); err != nil </span><span class="cov0" title="0">{
+        if err := h.startDcServices(ctx); err != nil </span><span class="cov8" title="1">{
                 return 1, err
         }</span>
 
@@ -292,7 +287,7 @@ func (h Harness) startDcServices(ctx context.Context) error <span class="cov8" t
         <span class="cov8" title="1">cmd, errBuf = h.withLogs(h.cc.Up(ctx))
 
         infoLog("starting")
-        if err := cmd.Start(); err != nil </span><span class="cov0" title="0">{
+        if err := cmd.Start(); err != nil </span><span class="cov8" title="1">{
                 _, _ = fmt.Fprintln(os.Stderr, errBuf.String())
                 return err
         }</span>
