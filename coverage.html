@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>ezdc: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/lynchborg/ezdc/cc.go (85.7%)</option>
+				
+				<option value="file1">github.com/lynchborg/ezdc/harness.go (79.7%)</option>
+				
+				<option value="file2">github.com/lynchborg/ezdc/slice.go (66.7%)</option>
+				
+				<option value="file3">github.com/lynchborg/ezdc/waiter.go (34.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package ezdc
+
+import (
+        "context"
+        "os"
+        "os/exec"
+)
+
+type ComposeFace interface {
+        Up(ctx context.Context) *exec.Cmd
+        Down(ctx context.Context) *exec.Cmd
+        Stop(ctx context.Context) *exec.Cmd
+        Pull(ctx context.Context, svc ...string) *exec.Cmd
+        Build(ctx context.Context) *exec.Cmd
+}
+
+type DefaultComposeCmd struct {
+        project string
+        file    string
+}
+
+func (c DefaultComposeCmd) cmd(ctx context.Context, args ...string) *exec.Cmd <span class="cov8" title="1">{
+        file := c.file
+        if file == "" </span><span class="cov8" title="1">{
+                file = "./docker-compose.yml"
+        }</span>
+        <span class="cov8" title="1">cmd := exec.CommandContext(ctx, "docker",
+                append([]string{"compose", "-p", c.project, "-f", file}, args...)...,
+        )
+        cmd.Stdout = os.Stdout
+        cmd.Stderr = os.Stderr
+        return cmd</span>
+}
+
+func (c DefaultComposeCmd) Down(ctx context.Context) *exec.Cmd <span class="cov8" title="1">{
+
+        return c.cmd(ctx, "down", "-v", "--remove-orphans", "--rmi", "local", "--timeout", "0")
+}</span>
+func (c DefaultComposeCmd) Pull(ctx context.Context, svcs ...string) *exec.Cmd <span class="cov8" title="1">{
+        if len(svcs) == 0 </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+        <span class="cov8" title="1">return c.cmd(ctx, append([]string{"pull"}, svcs...)...)</span>
+}
+func (c DefaultComposeCmd) Build(ctx context.Context) *exec.Cmd <span class="cov8" title="1">{
+        return c.cmd(ctx, "build")
+}</span>
+
+func (c DefaultComposeCmd) Stop(ctx context.Context) *exec.Cmd <span class="cov0" title="0">{
+        return c.cmd(ctx, "stop", "--timeout", "0")
+}</span>
+
+func (c DefaultComposeCmd) Up(ctx context.Context) *exec.Cmd <span class="cov8" title="1">{
+        return c.cmd(ctx, "up")
+}</span>
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package ezdc
+
+import (
+        "bytes"
+        "context"
+        "fmt"
+        "io"
+        "log"
+        "os"
+        "os/exec"
+        "os/signal"
+        "time"
+)
+
+func infoLog(msg string) <span class="cov8" title="1">{
+        log.Println("#### EZDC #### INFO " + msg)
+}</span>
+
+func errorLog(msg string) <span class="cov0" title="0">{
+        log.Println("#### EZDC #### ERROR " + msg)
+}</span>
+
+// Service configures options for a service defined in the docker compose file
+type Service struct {
+        Name   string
+        Pull   bool   // pull before starting tests
+        Waiter Waiter // optional, how to wait for service to be ready
+}
+
+// FileLogWriter utility to open a file for logging the docker compose output
+func FileLogWriter(fileName string) *os.File <span class="cov8" title="1">{
+        logFile, err := os.OpenFile(fileName, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(fmt.Errorf("failed to open log file %s: %w", fileName, err))</span>
+        }
+        <span class="cov8" title="1">_ = logFile.Truncate(0)
+        _, _ = logFile.Seek(0, 0)
+        return logFile</span>
+}
+
+type crasher interface {
+        Crash(exitCode int)
+}
+
+type exitCrasher struct{}
+
+func (e exitCrasher) Crash(exitCode int) <span class="cov0" title="0">{
+        os.Exit(exitCode)
+}</span>
+
+type Harness struct {
+        ProjectName   string    // name for the compose project
+        File          string    // path to the docker compose file
+        Services      []Service // configuration for services
+        Logs          io.Writer // where to send the docker compose logs
+        termSig       chan os.Signal
+        cc            ComposeFace
+        cleanerUppers []func(context.Context)
+        crasher       crasher
+}
+
+// Run is the entrypoint for running your testing.M.
+//
+//        func TestMain(m *testing.M) {
+//            h := Harness{.....} // configure
+//
+//            exitCode, err := h.Run(context.Background(), m.Run)
+//            if err != nil {
+//                panic(err)
+//            }
+//            os.Exit(exitCode)
+//        }
+func (h *Harness) Run(ctx context.Context, f func() int) (code int, err error) <span class="cov8" title="1">{
+
+        ctx, cncl := context.WithCancel(ctx)
+        defer cncl()
+        h.termSig = make(chan os.Signal)
+        if h.cc == nil </span><span class="cov8" title="1">{
+                h.cc = DefaultComposeCmd{
+                        project: h.ProjectName,
+                        file:    h.File,
+                }
+        }</span>
+        <span class="cov8" title="1">if h.crasher == nil </span><span class="cov8" title="1">{
+                h.crasher = exitCrasher{}
+        }</span>
+
+        <span class="cov8" title="1">go func() </span><span class="cov8" title="1">{
+                &lt;-h.termSig
+                infoLog("got os Signal")
+                cncl()
+                h.cleanup(10 * time.Second)
+                h.crasher.Crash(1)
+        }</span>()
+        <span class="cov8" title="1">signal.Notify(h.termSig, os.Interrupt)
+
+        if err := h.startDcServices(ctx); err != nil </span><span class="cov0" title="0">{
+                return 1, err
+        }</span>
+
+        <span class="cov8" title="1">if err := h.waitForServices(ctx); err != nil </span><span class="cov0" title="0">{
+                return 1, err
+        }</span>
+
+        <span class="cov8" title="1">infoLog("services ready")
+
+        defer func() </span><span class="cov8" title="1">{
+                if panicErr := recover(); panicErr != nil </span><span class="cov8" title="1">{
+                        err = fmt.Errorf("panic: %s", panicErr)
+                }</span>
+                <span class="cov8" title="1">h.cleanup(10 * time.Second)</span>
+        }()
+        <span class="cov8" title="1">return f(), nil</span>
+}
+func (h Harness) withLogs(cmd *exec.Cmd) (*exec.Cmd, *bytes.Buffer) <span class="cov8" title="1">{
+
+        if h.Logs == nil </span><span class="cov8" title="1">{
+                h.Logs = os.Stdout
+        }</span>
+
+        <span class="cov8" title="1">buf := &amp;bytes.Buffer{}
+        cmd.Stdout = h.Logs
+        cmd.Stderr = io.MultiWriter(h.Logs, buf)
+        return cmd, buf</span>
+}
+
+func (h Harness) startDcServices(ctx context.Context) error <span class="cov8" title="1">{
+
+        infoLog("cleaning up lingering resources")
+        cmd, _ := h.withLogs(h.cc.Down(ctx))
+        _ = cmd.Run()
+
+        toPull := gmap(
+                filter(h.Services, func(s Service) bool </span><span class="cov8" title="1">{
+                        return s.Pull
+                }</span>,
+                ), func(s Service) string <span class="cov8" title="1">{
+                        return s.Name
+                }</span>)
+
+        <span class="cov8" title="1">if len(toPull) &gt; 0 </span><span class="cov8" title="1">{
+                cmd, errBuf := h.withLogs(h.cc.Pull(ctx, toPull...))
+                infoLog("pulling")
+                if err := cmd.Run(); err != nil </span><span class="cov0" title="0">{
+                        _, _ = fmt.Fprintf(os.Stderr, errBuf.String())
+                        return fmt.Errorf("error pulling: %w", err)
+                }</span>
+        }
+
+        <span class="cov8" title="1">cmd, errBuf := h.withLogs(h.cc.Build(ctx))
+
+        infoLog("building")
+        if err := cmd.Run(); err != nil </span><span class="cov0" title="0">{
+                _, _ = fmt.Fprintf(os.Stderr, errBuf.String())
+                return fmt.Errorf("error building: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">cmd, errBuf = h.withLogs(h.cc.Up(ctx))
+
+        infoLog("starting")
+        if err := cmd.Start(); err != nil </span><span class="cov0" title="0">{
+                _, _ = fmt.Fprintf(os.Stderr, errBuf.String())
+                return err
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (h Harness) waitForServices(ctx context.Context) error <span class="cov8" title="1">{
+
+        toWaitFor := filter(h.Services, func(s Service) bool </span><span class="cov8" title="1">{
+                return s.Waiter != nil
+        }</span>)
+
+        <span class="cov8" title="1">for _, svc := range toWaitFor </span><span class="cov8" title="1">{
+                infoLog(fmt.Sprintf("waiting for '%s'...\n", svc.Name))
+                if err := svc.Waiter.Wait(ctx); err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+// CleanupFunc registers a function to be run before stopping the docker compose services
+func (h *Harness) CleanupFunc(f func(context.Context)) <span class="cov0" title="0">{
+        h.cleanerUppers = append(h.cleanerUppers, f)
+}</span>
+
+func (h Harness) cleanup(timeout time.Duration) <span class="cov8" title="1">{
+        infoLog("cleaning up")
+
+        ctx, cncl := context.WithTimeout(context.Background(), timeout)
+        defer cncl()
+
+        for _, f := range h.cleanerUppers </span><span class="cov0" title="0">{
+                f(ctx)
+        }</span>
+
+        <span class="cov8" title="1">cmd, errBuf := h.withLogs(h.cc.Down(ctx))
+
+        if err := cmd.Run(); err != nil </span><span class="cov0" title="0">{
+                _, _ = fmt.Fprintf(os.Stderr, errBuf.String())
+                errorLog(fmt.Sprintf("failed to run 'down': %s", err))
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package ezdc
+
+func gmap[T any, U any](t []T, f func(t T) U) (res []U) <span class="cov8" title="1">{
+        for _, item := range t </span><span class="cov8" title="1">{
+                out := f(item)
+                res = append(res, out)
+        }</span>
+        <span class="cov8" title="1">return</span>
+}
+
+func filter[T any](t []T, f func(t T) bool) (res []T) <span class="cov8" title="1">{
+        for _, item := range t </span><span class="cov8" title="1">{
+                if f(item) </span><span class="cov8" title="1">{
+                        res = append(res, item)
+                }</span>
+        }
+        <span class="cov8" title="1">return</span>
+}
+
+func find[T comparable](t []T, f T) bool <span class="cov0" title="0">{
+        for _, item := range t </span><span class="cov0" title="0">{
+                if item == f </span><span class="cov0" title="0">{
+                        return true
+                }</span>
+        }
+        <span class="cov0" title="0">return false</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package ezdc
+
+import (
+        "context"
+        "errors"
+        "fmt"
+        "net"
+        "net/http"
+        "strings"
+        "time"
+)
+
+// Waiter should implement Wait to return nil once the service is ready
+type Waiter interface {
+        Wait(context.Context) error
+}
+
+// TcpWaiter checks if a tcp connection can be established
+type TcpWaiter struct {
+        Interval time.Duration
+        Timeout  time.Duration
+        Port     int
+}
+
+func (tw TcpWaiter) host() string <span class="cov8" title="1">{
+        return fmt.Sprintf("localhost:%d", tw.Port)
+}</span>
+
+func (tw TcpWaiter) Wait(ctx context.Context) error <span class="cov8" title="1">{
+
+        interval := tw.Interval
+        if interval == 0 </span><span class="cov8" title="1">{
+                interval = 500 * time.Millisecond
+        }</span>
+        <span class="cov8" title="1">timeout := tw.Timeout
+        if timeout == 0 </span><span class="cov8" title="1">{
+                timeout = 2 * time.Second
+        }</span>
+
+        <span class="cov8" title="1">for i := 0; ; i++ </span><span class="cov8" title="1">{
+
+                d := net.Dialer{
+                        Timeout: timeout,
+                }
+                var c net.Conn
+                c, err := d.DialContext(ctx, "tcp", tw.host())
+                if err == nil </span><span class="cov8" title="1">{
+                        _ = c.Close()
+                        return nil
+                }</span>
+
+                <span class="cov8" title="1">if errors.Is(err, context.DeadlineExceeded) </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+                <span class="cov8" title="1">infoLog(fmt.Sprintf(" failed to connect: '%s'", err))
+                time.Sleep(interval)</span>
+        }
+
+}
+
+// HttpWaiter ensures a healthy status code is received from a http endpoint
+type HttpWaiter struct {
+        Interval       time.Duration
+        RequestTimeout time.Duration
+        Port           int
+        Path           string
+        ReadyStatus    []int
+}
+
+func (hw HttpWaiter) url() string <span class="cov0" title="0">{
+        path := hw.Path
+        if !strings.HasPrefix(path, "/") </span><span class="cov0" title="0">{
+                path += "/" + path
+        }</span>
+        <span class="cov0" title="0">return fmt.Sprintf("http://localhost:%d%s", hw.Port, path)</span>
+}
+
+func (hw HttpWaiter) Wait(ctx context.Context) error <span class="cov0" title="0">{
+        readyStatus := hw.ReadyStatus
+        if len(readyStatus) == 0 </span><span class="cov0" title="0">{
+                readyStatus = []int{200, 201, 202, 204}
+        }</span>
+
+        <span class="cov0" title="0">interval := hw.Interval
+        if interval == 0 </span><span class="cov0" title="0">{
+                interval = 500 * time.Millisecond
+        }</span>
+        <span class="cov0" title="0">requestTimeout := hw.RequestTimeout
+        if requestTimeout == 0 </span><span class="cov0" title="0">{
+                requestTimeout = 2 * time.Second
+        }</span>
+        <span class="cov0" title="0">u := hw.url()
+
+        for i := 0; ; i++ </span><span class="cov0" title="0">{
+                if i &gt; 0 </span><span class="cov0" title="0">{
+                        time.Sleep(interval)
+                }</span>
+                <span class="cov0" title="0">var (
+                        res *http.Response
+                        err error
+                )
+                func() </span><span class="cov0" title="0">{
+                        ctx, cncl := context.WithTimeout(ctx, requestTimeout)
+                        defer cncl()
+                        req, _ := http.NewRequest("GET", u, nil)
+                        req = req.WithContext(ctx)
+                        res, err = http.DefaultClient.Do(req)
+                }</span>()
+                <span class="cov0" title="0">if err == nil </span><span class="cov0" title="0">{
+                        if find(readyStatus, res.StatusCode) </span><span class="cov0" title="0">{
+                                return nil
+                        }</span>
+                        <span class="cov0" title="0">infoLog(fmt.Sprintf("failed to connect: status='%d'", res.StatusCode))
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">if errors.Is(err, context.DeadlineExceeded) </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+
+                <span class="cov0" title="0">infoLog(fmt.Sprintf("failed to connect: err='%s'", err))</span>
+        }
+
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
