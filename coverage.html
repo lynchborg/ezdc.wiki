@@ -59,9 +59,9 @@
 				
 				<option value="file1">github.com/lynchborg/ezdc/harness.go (79.7%)</option>
 				
-				<option value="file2">github.com/lynchborg/ezdc/slice.go (66.7%)</option>
+				<option value="file2">github.com/lynchborg/ezdc/slice.go (91.7%)</option>
 				
-				<option value="file3">github.com/lynchborg/ezdc/waiter.go (34.0%)</option>
+				<option value="file3">github.com/lynchborg/ezdc/waiter.go (86.0%)</option>
 				
 				</select>
 			</div>
@@ -358,9 +358,9 @@ func filter[T any](t []T, f func(t T) bool) (res []T) <span class="cov8" title="
         <span class="cov8" title="1">return</span>
 }
 
-func find[T comparable](t []T, f T) bool <span class="cov0" title="0">{
-        for _, item := range t </span><span class="cov0" title="0">{
-                if item == f </span><span class="cov0" title="0">{
+func find[T comparable](t []T, f T) bool <span class="cov8" title="1">{
+        for _, item := range t </span><span class="cov8" title="1">{
+                if item == f </span><span class="cov8" title="1">{
                         return true
                 }</span>
         }
@@ -437,47 +437,47 @@ type HttpWaiter struct {
         ReadyStatus    []int
 }
 
-func (hw HttpWaiter) url() string <span class="cov0" title="0">{
+func (hw HttpWaiter) url() string <span class="cov8" title="1">{
         path := hw.Path
-        if !strings.HasPrefix(path, "/") </span><span class="cov0" title="0">{
+        if !strings.HasPrefix(path, "/") </span><span class="cov8" title="1">{
                 path += "/" + path
         }</span>
-        <span class="cov0" title="0">return fmt.Sprintf("http://localhost:%d%s", hw.Port, path)</span>
+        <span class="cov8" title="1">return fmt.Sprintf("http://localhost:%d%s", hw.Port, path)</span>
 }
 
-func (hw HttpWaiter) Wait(ctx context.Context) error <span class="cov0" title="0">{
+func (hw HttpWaiter) Wait(ctx context.Context) error <span class="cov8" title="1">{
         readyStatus := hw.ReadyStatus
-        if len(readyStatus) == 0 </span><span class="cov0" title="0">{
+        if len(readyStatus) == 0 </span><span class="cov8" title="1">{
                 readyStatus = []int{200, 201, 202, 204}
         }</span>
 
-        <span class="cov0" title="0">interval := hw.Interval
-        if interval == 0 </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">interval := hw.Interval
+        if interval == 0 </span><span class="cov8" title="1">{
                 interval = 500 * time.Millisecond
         }</span>
-        <span class="cov0" title="0">requestTimeout := hw.RequestTimeout
-        if requestTimeout == 0 </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">requestTimeout := hw.RequestTimeout
+        if requestTimeout == 0 </span><span class="cov8" title="1">{
                 requestTimeout = 2 * time.Second
         }</span>
-        <span class="cov0" title="0">u := hw.url()
+        <span class="cov8" title="1">u := hw.url()
 
-        for i := 0; ; i++ </span><span class="cov0" title="0">{
+        for i := 0; ; i++ </span><span class="cov8" title="1">{
                 if i &gt; 0 </span><span class="cov0" title="0">{
                         time.Sleep(interval)
                 }</span>
-                <span class="cov0" title="0">var (
+                <span class="cov8" title="1">var (
                         res *http.Response
                         err error
                 )
-                func() </span><span class="cov0" title="0">{
+                func() </span><span class="cov8" title="1">{
                         ctx, cncl := context.WithTimeout(ctx, requestTimeout)
                         defer cncl()
                         req, _ := http.NewRequest("GET", u, nil)
                         req = req.WithContext(ctx)
                         res, err = http.DefaultClient.Do(req)
                 }</span>()
-                <span class="cov0" title="0">if err == nil </span><span class="cov0" title="0">{
-                        if find(readyStatus, res.StatusCode) </span><span class="cov0" title="0">{
+                <span class="cov8" title="1">if err == nil </span><span class="cov8" title="1">{
+                        if find(readyStatus, res.StatusCode) </span><span class="cov8" title="1">{
                                 return nil
                         }</span>
                         <span class="cov0" title="0">infoLog(fmt.Sprintf("failed to connect: status='%d'", res.StatusCode))
