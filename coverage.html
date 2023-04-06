@@ -57,7 +57,7 @@
 				
 				<option value="file0">github.com/lynchborg/ezdc/cc.go (85.7%)</option>
 				
-				<option value="file1">github.com/lynchborg/ezdc/harness.go (79.7%)</option>
+				<option value="file1">github.com/lynchborg/ezdc/harness.go (82.3%)</option>
 				
 				<option value="file2">github.com/lynchborg/ezdc/slice.go (91.7%)</option>
 				
@@ -316,7 +316,7 @@ func (h Harness) waitForServices(ctx context.Context) error <span class="cov8" t
 }
 
 // CleanupFunc registers a function to be run before stopping the docker compose services
-func (h *Harness) CleanupFunc(f func(context.Context)) <span class="cov0" title="0">{
+func (h *Harness) CleanupFunc(f func(context.Context)) <span class="cov8" title="1">{
         h.cleanerUppers = append(h.cleanerUppers, f)
 }</span>
 
@@ -326,7 +326,7 @@ func (h Harness) cleanup(timeout time.Duration) <span class="cov8" title="1">{
         ctx, cncl := context.WithTimeout(context.Background(), timeout)
         defer cncl()
 
-        for _, f := range h.cleanerUppers </span><span class="cov0" title="0">{
+        for _, f := range h.cleanerUppers </span><span class="cov8" title="1">{
                 f(ctx)
         }</span>
 
