@@ -61,7 +61,7 @@
 				
 				<option value="file2">github.com/lynchborg/ezdc/slice.go (91.7%)</option>
 				
-				<option value="file3">github.com/lynchborg/ezdc/waiter.go (86.0%)</option>
+				<option value="file3">github.com/lynchborg/ezdc/waiter.go (92.0%)</option>
 				
 				</select>
 			</div>
@@ -457,7 +457,7 @@ func (hw HttpWaiter) Wait(ctx context.Context) error <span class="cov8" title="1
         <span class="cov8" title="1">u := hw.url()
 
         for i := 0; ; i++ </span><span class="cov8" title="1">{
-                if i &gt; 0 </span><span class="cov0" title="0">{
+                if i &gt; 0 </span><span class="cov8" title="1">{
                         time.Sleep(interval)
                 }</span>
                 <span class="cov8" title="1">var (
@@ -479,11 +479,11 @@ func (hw HttpWaiter) Wait(ctx context.Context) error <span class="cov8" title="1
                         continue</span>
                 }
 
-                <span class="cov0" title="0">if errors.Is(err, context.DeadlineExceeded) </span><span class="cov0" title="0">{
+                <span class="cov8" title="1">if errors.Is(err, context.DeadlineExceeded) </span><span class="cov0" title="0">{
                         return err
                 }</span>
 
-                <span class="cov0" title="0">infoLog(fmt.Sprintf("failed to connect: err='%s'", err))</span>
+                <span class="cov8" title="1">infoLog(fmt.Sprintf("failed to connect: err='%s'", err))</span>
         }
 
 }
